@@ -1,5 +1,15 @@
 name: CI
 
+# fmt, clippy, tests, an end-to-end suite under a headless sway, and
+# dependency hygiene, then the release: on every push to main a rehearsal of
+# it, and on a `v*` tag the GitHub Release with the changelog's section as its
+# notes, then crates.io. The release steps are the shared actions of
+# kryptic-sh/actions, pinned to an exact tag, as in lyr's pipeline; see
+# docs/plan/01-shared-actions-ci.md.
+#
+# Release jobs live in this file (not an `on: release` workflow) because
+# releases created with GITHUB_TOKEN do not fire downstream triggers.
+
 on:
   pull_request:
   push:
@@ -9,12 +19,18 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: 0
+  CARGO_INCREMENTAL: '0'
   RUSTFLAGS: -D warnings
 
+# Only a pull request's superseded run is cancelled. Every push (each merge
+# to main among them) is its own group, so it runs to the end, the release
+# rehearsal included: a shared group cancels a queued run even without
+# cancel-in-progress.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group:
+    ci-${{ github.workflow }}-${{ github.event.pull_request.number ||
+    format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -22,24 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - name: install rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+      # No `toolchain`: rust-setup follows rust-toolchain.toml.
+      - uses: kryptic-sh/actions/rust-setup@v0.6.1
         with:
-          toolchain: stable
-          components: rustfmt, clippy
-          cache: false
-      - run: rustup update --no-self-update stable
+          components: rustfmt,clippy
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: wayr-lint
-
-      # Wayland headers + xkbcommon land here once #4 (connection) +
-      # #10 (keyboard) pull them in as build deps. Today wayr has no
-      # native deps; the install step is a no-op placeholder so future
-      # changes land in one place.
+      # wayland-sys's build script finds wayland-client through pkg-config;
+      # xkbcommon links libxkbcommon.
       - name: install system deps
         run: |
           sudo apt-get update
@@ -52,25 +59,17 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: cargo clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run:
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   test:
     name: build + test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - name: install rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-          cache: false
-      - run: rustup update --no-self-update stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: wayr-test
+      - uses: kryptic-sh/actions/rust-setup@v0.6.1
 
       - name: install system deps
         run: |
@@ -102,11 +101,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --all-features
+      - uses: actions/checkout@v7
+      - uses: kryptic-sh/actions/cargo-deny@v0.6.1
+
+  audit:
+    name: cargo-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Fails only on real vulnerabilities; unmaintained and yanked
+      # advisories are warnings.
+      - uses: kryptic-sh/actions/cargo-audit@v0.6.1
 
   e2e:
     name: e2e (headless sway)
@@ -114,18 +120,9 @@ jobs:
     timeout-minutes: 30
     needs: [test]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - name: install rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-          cache: false
-      - run: rustup update --no-self-update stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: wayr-e2e
+      - uses: kryptic-sh/actions/rust-setup@v0.6.1
 
       - name: install system deps + sway
         # Ubuntu 24.04 ships sway 1.9 (wlroots 0.17) with the
@@ -149,37 +146,72 @@ jobs:
         # path; only this job flips them on.
         run: tests/run-e2e.sh
 
-  publish-crates:
-    name: Publish to crates.io
-    needs: [lint, test, deny, e2e]
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+  # A bad tag must fail before anything is public, and the github-release
+  # job makes the release public. On a v* ref this checks the tag against
+  # the crate's version and dry-runs github-release (the changelog has the
+  # tag's section); elsewhere it succeeds without doing anything.
+  preflight:
+    name: Check the tag
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v6
-
-      - name: Verify tag matches Cargo.toml version
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the tag matches Cargo.toml
         if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
         shell: bash
         run: |
-          CARGO_VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          if [ "v$CARGO_VER" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version v$CARGO_VER"
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match Cargo.toml version v$version"
             exit 1
           fi
-
-      - name: Install Rust stable
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: kryptic-sh/actions/github-release@v0.6.1
         with:
-          toolchain: stable
-          cache: false
+          dry-run: 'true'
 
-      - uses: Swatinem/rust-cache@v2
+  # Creates the GitHub release once every check has passed: the notes are the
+  # changelog's section for the tag, and no files are attached. These jobs
+  # run on a v* ref only, so a workflow_dispatch from a branch publishes
+  # nothing. crates.io comes after it.
+  github-release:
+    name: GitHub release
+    needs: [preflight, lint, test, deny, audit, e2e]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          shared-key: wayr-publish
+          persist-credentials: false
+      - uses: kryptic-sh/actions/github-release@v0.6.1
 
+  publish-crates:
+    name: Publish to crates.io
+    needs: [preflight, lint, test, deny, audit, e2e, github-release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The verify build compiles wayr from its package: wayland-sys's build
+      # script finds wayland-client through pkg-config; xkbcommon links
+      # libxkbcommon.
       - name: install system deps
         run: |
           sudo apt-get update
@@ -187,47 +219,106 @@ jobs:
             libwayland-dev \
             libxkbcommon-dev \
             pkg-config
-
-      - name: Publish wayr to crates.io (idempotent)
-        # crates.io publishes are append-only — a re-run after a partial
-        # CI failure must skip if the version is already on the registry,
-        # otherwise `cargo publish` aborts with "crate already exists".
-        # The HTTP probe is the same shape sqeel + hjkl use.
-        shell: bash
+      # crates-publish needs cargo 1.90 or later, which the toolchain that
+      # rust-setup installs is. No cache: the verify build is a one-off.
+      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+        with:
+          # Empty, so the toolchain action does not add its own warnings
+          # setting; the workflow-level `RUSTFLAGS` still applies, so
+          # warnings still fail the publish build, as in the check jobs.
+          build-warnings: ''
+          cache: 'false'
+      - uses: kryptic-sh/actions/crates-publish@v0.6.1
+        with:
+          token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      # The action returns once the sparse index lists the version; this
+      # reads the registry API itself, so a skipped or partial publish fails
+      # the run.
+      - name: Confirm the version is on crates.io
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
         run: |
-          set -euo pipefail
-          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          URL="https://crates.io/api/v1/crates/wayr/${VERSION}"
-          if curl -fsS -A "wayr-release-ci" -o /dev/null "$URL"; then
-            echo "::notice::wayr@${VERSION} already on crates.io, skipping"
-            exit 0
-          fi
-          # Publish with hjkl-style 429 retries: parse crates.io's
-          # "try again after" timestamp (11-min fallback), 3 attempts;
-          # non-rate-limit failures fail fast.
-          attempt=0
-          while [ $attempt -lt 3 ]; do
-            if cargo publish -p wayr --locked 2>&1 | tee /tmp/publish.log; then
+          version="${TAG#v}"
+          url="https://crates.io/api/v1/crates/wayr/$version"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS -A 'kryptic-sh-wayr-ci (https://github.com/kryptic-sh/wayr)' "$url" | jq -e --arg v "$version" '.version.num == $v and (.version.yanked | not)'; then
+              echo "wayr $version is on crates.io"
               exit 0
             fi
-            if grep -qiE "429|Too Many Requests" /tmp/publish.log; then
-              wait_until=$(grep -oE 'try again after [^.]+' /tmp/publish.log | sed 's/try again after //' || true)
-              if [ -n "$wait_until" ]; then
-                wait_secs=$(( $(date -d "$wait_until" +%s) - $(date +%s) + 30 ))
-                [ "$wait_secs" -lt 30 ] && wait_secs=30
-                echo "::warning::rate limited, sleeping ${wait_secs}s until $wait_until"
-              else
-                wait_secs=660
-                echo "::warning::rate limited, sleeping ${wait_secs}s (11 min fallback)"
-              fi
-              sleep "$wait_secs"
-              attempt=$(( attempt + 1 ))
-            else
-              echo "::error::publish failed (non-rate-limit error)"
-              exit 1
-            fi
+            echo "attempt $attempt: wayr $version not visible yet"
+            sleep 15
           done
-          echo "::error::publish failed after 3 rate-limit retries"
+          echo "::error::wayr $version did not appear on crates.io"
           exit 1
+
+  # Runs on every push to main: github-release and crates-publish in dry-run
+  # mode, so a changelog or packaging problem shows before a tag.
+  # crates-publish compares a published version with its upload by content:
+  # a crate changed without a version bump only warns while every crate is
+  # published, and fails once some crate is not (a release candidate). No
+  # token and no `release` environment; a dry run reads no secret.
+  rehearse-release:
+    name: Rehearse the release
+    if: github.ref == 'refs/heads/main'
+    needs: [lint, test, deny]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwayland-dev \
+            libxkbcommon-dev \
+            pkg-config
+      # Same setting as publish-crates, so the rehearsal builds with the same
+      # flags.
+      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+        with:
+          build-warnings: ''
+          cache: 'false'
+      - id: version
+        shell: bash
+        run: |
+          crate=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="wayr") | .version')
+          echo "tag=v$crate" >> "$GITHUB_OUTPUT"
+      - uses: kryptic-sh/actions/github-release@v0.6.1
+        with:
+          tag: ${{ steps.version.outputs.tag }}
+          dry-run: 'true'
+      - uses: kryptic-sh/actions/crates-publish@v0.6.1
+        with:
+          dry-run: 'true'
+
+  # The workflow's verdict, the one check to require on a pull request:
+  # every check job must succeed.
+  ci-result:
+    name: CI result
+    needs: [lint, test, deny, audit, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: kryptic-sh/actions/ci-verdict@v0.6.1
+        with:
+          needs: ${{ toJSON(needs) }}
+
+  # The release's own verdict: every check and release job must succeed on a
+  # tag.
+  tag-release-status:
+    name: tag-release status
+    needs:
+      [preflight, lint, test, deny, audit, e2e, github-release, publish-crates]
+    if: always() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: kryptic-sh/actions/ci-verdict@v0.6.1
+        with:
+          needs: ${{ toJSON(needs) }}

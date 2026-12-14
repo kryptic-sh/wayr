@@ -8,6 +8,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The release pipeline in `.github/workflows/ci.yml` runs on the shared actions
+  of kryptic-sh/actions. A `v*` tag now creates a GitHub Release whose notes are
+  this changelog's section for the tag, and a hyphenated tag becomes a GitHub
+  prerelease. A tag with no changelog section fails before anything publishes.
+  The crates.io publish follows the release and confirms the version is listed
+  there. `workflow_dispatch` publishes only from a `v*` tag; from a branch it
+  runs the checks and nothing else. Every push to `main` rehearses the release
+  in dry-run mode.
+- CI follows `rust-toolchain.toml` instead of forcing `stable`, and gains a
+  `cargo-audit` job next to `cargo-deny`.
+
 ## [0.2.1] - 2026-05-25
 
 ### Fixed

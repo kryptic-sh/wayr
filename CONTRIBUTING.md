@@ -59,8 +59,7 @@ keyboard). Opt-in:
 | `fractional-scale` | `wp_fractional_scale_manager_v1` + `wp_viewporter`   |
 
 Avoid defaulting protocols on. If you add a new feature, document its globals
-and event-loop side effects in the relevant `src/<feature>.rs` module-level
-doc.
+and event-loop side effects in the relevant `src/<feature>.rs` module-level doc.
 
 Clipboard is intentionally out of scope — consumers use
 [`hjkl-clipboard`](https://github.com/kryptic-sh/hjkl) which has its own Wayland
@@ -97,8 +96,9 @@ wayr cuts releases through the org-standard **BCTP** flow:
 2. **C**ommit with `chore: bump version`. Stage `Cargo.toml`, `Cargo.lock`,
    `CHANGELOG.md`.
 3. **T**ag the commit as `vX.Y.Z`.
-4. **P**ush commit + tag. The tag triggers the `publish-crates` job in `ci.yml`,
-   which idempotently publishes to crates.io.
+4. **P**ush commit + tag. The tag runs the checks in `ci.yml`, then creates a
+   GitHub Release (its notes are the `## [X.Y.Z]` section of `CHANGELOG.md`,
+   which must exist) and publishes to crates.io.
 
 Patch = bug-fix only. Minor = additive public API. Major = breaking change.
 

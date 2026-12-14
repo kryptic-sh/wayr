@@ -17,15 +17,27 @@ whose inputs changed, judged from the PR's changed files. Not started.
 - **Keep:** pushes to the default branch, tags and scheduled runs still run
   everything. A skipped job says why in the run summary rather than passing
   silently, and since a job skipped by `if:` reports as skipped, required checks
-  and any release job's `needs` must tolerate it; one summary job to require is
-  the usual answer.
+  and any release job's `needs` must tolerate it; `ci-result` is that summary
+  job and now exists; make it the required check once it is green.
 
 ## CI
 
-- **Add a cargo-audit job to CI.** (2026-11-28.) The owner wants every
-  kryptic-sh repo we own to run both cargo-deny and cargo-audit in CI. This one
-  runs cargo-deny (`.github/workflows/ci.yml`) but has no cargo-audit job. lyr's
-  `.github/workflows/ci.yml` is the model: an `audit` job on `ubuntu-latest`
-  that installs `cargo-audit` with `taiki-e/install-action@v2` and runs plain
-  `cargo audit`, which fails only on vulnerabilities (unmaintained and yanked
-  crates are warnings).
+- **The release through the shared actions has not run yet.** (2026-12-14.)
+  `.github/workflows/ci.yml` now releases through `github-release` and
+  `crates-publish` (pinned `v0.6.1`), with `preflight`, `rehearse-release`,
+  `ci-result` and `tag-release-status`. Only the next `v*` tag proves it: check
+  every job of that run and that the GitHub Release has the changelog's notes
+  and the version is on crates.io. Not exercised before then: the
+  `github-release` job (its dry run in `preflight` and `rehearse-release` is),
+  the `publish-crates` job and its crates.io confirm step.
+- **Move `CARGO_REGISTRY_TOKEN` into the `release` environment.** The `release`
+  environment was created on 2026-12-14, restricted to `v*` tags, but the token
+  is still an org secret. The owner sets it as an environment secret
+  (`gh secret set CARGO_REGISTRY_TOKEN --env release -R kryptic-sh/wayr`) and
+  then removes the org secret's access for this repo. `publish-crates` is the
+  only job in `environment: release`.
+- **No `cargo-machete` job.** Not added with the migration, because it would go
+  red today: `calloop-wayland-source` is in `[dependencies]` but nothing in
+  `src/` uses it (no `calloop_wayland_source` or `WaylandSource`). Remove the
+  dependency, or ignore it in machete's config if it is kept on purpose, then
+  add the job.
