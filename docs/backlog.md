@@ -38,6 +38,9 @@ whose inputs changed, judged from the PR's changed files. Not started.
   only job in `environment: release`.
 - **No `cargo-machete` job.** Not added with the migration, because it would go
   red today: `calloop-wayland-source` is in `[dependencies]` but nothing in
-  `src/` uses it (no `calloop_wayland_source` or `WaylandSource`). Remove the
-  dependency, or ignore it in machete's config if it is kept on purpose, then
-  add the job.
+  `src/` uses it (no `calloop_wayland_source` or `WaylandSource`). Cargo itself
+  warns about it too ("unused dependency"), which is why `lint`, `test` and
+  `e2e` pass `build-warnings: ''` to `rust-setup`. Remove the dependency: then
+  those jobs can go back to the default `deny` and the machete job can be added.
+  If it is kept on purpose, ignore it in machete's config instead; the opt-out
+  stays.

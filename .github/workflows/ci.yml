@@ -40,10 +40,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # No `toolchain`: rust-setup follows rust-toolchain.toml.
+      # No `toolchain`: rust-setup follows rust-toolchain.toml. The empty
+      # `build-warnings` leaves cargo's own warnings (an unused dependency,
+      # say) non-fatal, as before the shared actions; the workflow-level
+      # `RUSTFLAGS` still denies rustc warnings.
       - uses: kryptic-sh/actions/rust-setup@v0.6.1
         with:
           components: rustfmt,clippy
+          build-warnings: ''
 
       # wayland-sys's build script finds wayland-client through pkg-config;
       # xkbcommon links libxkbcommon.
@@ -69,7 +73,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Empty `build-warnings`: see the lint job.
       - uses: kryptic-sh/actions/rust-setup@v0.6.1
+        with:
+          build-warnings: ''
 
       - name: install system deps
         run: |
@@ -122,7 +129,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Empty `build-warnings`: see the lint job.
       - uses: kryptic-sh/actions/rust-setup@v0.6.1
+        with:
+          build-warnings: ''
 
       - name: install system deps + sway
         # Ubuntu 24.04 ships sway 1.9 (wlroots 0.17) with the
