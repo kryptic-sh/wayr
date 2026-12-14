@@ -76,7 +76,7 @@ libc = "0.2"
 # Keymap + state translation. Wayland sends raw evdev scancodes +
 # the keymap as a mmap'd xkb_keymap file; xkbcommon does the
 # translation to keysyms + UTF-8 text.
-xkbcommon = "0.8"
+xkbcommon = "0.9"
 
 [dev-dependencies]
 # Connection tests use tracing-subscriber for log surfacing.
