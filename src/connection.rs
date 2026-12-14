@@ -1702,9 +1702,13 @@ impl Dispatch<XdgToplevel, SurfaceId> for State {
                     // related but not identical.
                     let mut activated = false;
                     let mut suspended = false;
+                    // `.1` is a trailing partial chunk, which only a
+                    // malformed states array has; ignore it.
                     for raw in states
-                        .chunks_exact(4)
-                        .filter_map(|chunk| chunk.try_into().ok().map(u32::from_ne_bytes))
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .map(|chunk| u32::from_ne_bytes(*chunk))
                     {
                         if raw == XdgToplevelStateFlag::Activated as u32 {
                             activated = true;
