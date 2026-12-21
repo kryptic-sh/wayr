@@ -81,6 +81,6 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # `examples/toplevel.rs` paints a wgpu clear-to-colour to prove the
 # raw-window-handle integration works end-to-end. wgpu 29 is what
 # buffr-poc + buffr-app pin to; keep in lockstep.
-wgpu = "29"
+wgpu = "31"
 pollster = "0.4"
 anyhow = "1"
