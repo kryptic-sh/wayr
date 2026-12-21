@@ -8,20 +8,9 @@ and this project adheres to
 
 ## [Unreleased]
 
-### Changed
+[Unreleased]: https://github.com/kryptic-sh/wayr/compare/v0.2.2...HEAD
 
-- The release pipeline in `.github/workflows/ci.yml` runs on the shared actions
-  of kryptic-sh/actions. A `v*` tag now creates a GitHub Release whose notes are
-  this changelog's section for the tag, and a hyphenated tag becomes a GitHub
-  prerelease. A tag with no changelog section fails before anything publishes.
-  The crates.io publish follows the release and confirms the version is listed
-  there. `workflow_dispatch` publishes only from a `v*` tag; from a branch it
-  runs the checks and the release rehearsal, and publishes nothing. Every push
-  to `main` or a `v*` tag and every manual run rehearses the release in dry-run
-  mode.
-- CI follows `rust-toolchain.toml` instead of forcing `stable`, and gains a
-  `cargo-audit` job next to `cargo-deny`.
-- CI gains a `cargo-machete` job that fails on an unused dependency.
+## [0.2.2] - 2026-12-22
 
 ### Deprecated
 
@@ -32,7 +21,9 @@ and this project adheres to
 
 ### Removed
 
-- Unused `calloop` and `calloop-wayland-source` dependencies.
+- The unused `calloop` and `calloop-wayland-source` dependencies.
+
+[0.2.2]: https://github.com/kryptic-sh/wayr/compare/v0.2.1...v0.2.2
 
 ## [0.2.1] - 2026-05-25
 
@@ -299,7 +290,6 @@ Apps that used these APIs should:
   queued for a future release; this immediate path is sufficient for the
   consumer that needed it.
 
-[Unreleased]: https://github.com/kryptic-sh/wayr/compare/v0.2.0...HEAD
 [0.1.1]: https://github.com/kryptic-sh/wayr/releases/tag/v0.1.1
 
 ## [0.1.0] - 2026-05-23
