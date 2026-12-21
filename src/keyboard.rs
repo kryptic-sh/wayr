@@ -130,8 +130,8 @@ impl KeyEvent {
 
 /// Configured key-repeat behaviour, reported by the compositor.
 ///
-/// `wayr` drives repeat events internally using a calloop timer so
-/// consumers don't have to. This is exposed for diagnostics + for
+/// The event loop generates repeat events itself from these values, with no
+/// timer, so consumers don't have to. This is exposed for diagnostics + for
 /// consumers that want to disable repeat for a specific surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RepeatInfo {

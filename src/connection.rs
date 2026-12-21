@@ -92,7 +92,8 @@ pub(crate) struct Connection {
     pub(crate) wl: WlConnection,
 
     /// Default event queue. `wayr` runs everything on this queue —
-    /// the calloop adapter dispatches it from the event loop's pump.
+    /// the event loop's pump dispatches it with `dispatch_pending` and reads
+    /// the socket with `prepare_read`.
     /// `EventQueue::handle()` is cloneable, so the per-surface code
     /// stores its own `QueueHandle<State>` rather than borrowing this
     /// field.

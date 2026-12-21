@@ -5,8 +5,8 @@ use std::fmt;
 /// Errors surfaced by `wayr` to consumers.
 ///
 /// The variants intentionally avoid leaking concrete `wayland-client` /
-/// `calloop` / `xkbcommon` error types — those crates are implementation
-/// details. Match on variants here, or `Display`-format for human output.
+/// `xkbcommon` error types — those crates are implementation details. Match on
+/// variants here, or `Display`-format for human output.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum Error {

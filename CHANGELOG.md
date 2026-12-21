@@ -16,10 +16,16 @@ and this project adheres to
   prerelease. A tag with no changelog section fails before anything publishes.
   The crates.io publish follows the release and confirms the version is listed
   there. `workflow_dispatch` publishes only from a `v*` tag; from a branch it
-  runs the checks and nothing else. Every push to `main` rehearses the release
-  in dry-run mode.
+  runs the checks and the release rehearsal, and publishes nothing. Every push
+  to `main` or a `v*` tag and every manual run rehearses the release in dry-run
+  mode.
 - CI follows `rust-toolchain.toml` instead of forcing `stable`, and gains a
   `cargo-audit` job next to `cargo-deny`.
+- CI gains a `cargo-machete` job that fails on an unused dependency.
+
+### Removed
+
+- Unused `calloop` and `calloop-wayland-source` dependencies.
 
 ## [0.2.1] - 2026-05-25
 

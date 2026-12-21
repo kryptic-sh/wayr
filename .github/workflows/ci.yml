@@ -1,10 +1,11 @@
 name: CI
 
 # fmt, clippy, tests, an end-to-end suite under a headless sway, and
-# dependency hygiene, then the release: on every push to main a rehearsal of
-# it, and on a `v*` tag the GitHub Release with the changelog's section as its
-# notes, then crates.io. The release steps are the shared actions of
-# kryptic-sh/actions, pinned to an exact tag, as in lyr's pipeline; see
+# dependency hygiene, then the release: on every push to `main` or a `v*` tag
+# and on every manual run a rehearsal of it (dry run), and on a `v*` tag the
+# GitHub Release with the changelog's section as its notes, then crates.io. The
+# release steps are the shared actions of kryptic-sh/actions, pinned by commit
+# with a version comment that Dependabot bumps, as in lyr's pipeline; see
 # docs/plan/01-shared-actions-ci.md.
 #
 # Release jobs live in this file (not an `on: release` workflow) because
@@ -22,15 +23,22 @@ env:
   CARGO_INCREMENTAL: '0'
   RUSTFLAGS: -D warnings
 
-# Only a pull request's superseded run is cancelled. Every push (each merge
-# to main among them) is its own group, so it runs to the end, the release
-# rehearsal included: a shared group cancels a queued run even without
-# cancel-in-progress.
+# A superseded run is cancelled only where that is safe. Each pull request has
+# one group and pushes to a branch share another, so a newer push cancels the
+# older queued or running one: superseded pushes held the org's shared runners
+# for hours. A newer push to main cancels the bump commit's run too, so push
+# nothing to main between a release's bump commit and its tag. A tag push is
+# the release and must finish, and a workflow_dispatch is started by hand, so
+# both keep their own group per ref and sha and are never cancelled.
 concurrency:
-  group:
-    ci-${{ github.workflow }}-${{ github.event.pull_request.number ||
-    format('{0}-{1}', github.ref, github.sha) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' &&
+    github.event.pull_request.number || (github.event_name == 'push' &&
+    github.ref_type == 'branch' && github.ref) || format('{0}-{1}',
+    github.ref, github.sha) }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' || (github.event_name == 'push' &&
+    github.ref_type == 'branch') }}
 
 jobs:
   lint:
@@ -44,7 +52,7 @@ jobs:
       # `build-warnings` leaves cargo's own warnings (an unused dependency,
       # say) non-fatal, as before the shared actions; the workflow-level
       # `RUSTFLAGS` still denies rustc warnings.
-      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           components: rustfmt,clippy
           build-warnings: ''
@@ -74,7 +82,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Empty `build-warnings`: see the lint job.
-      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           build-warnings: ''
 
@@ -109,7 +117,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: kryptic-sh/actions/cargo-deny@v0.6.1
+      - uses: kryptic-sh/actions/cargo-deny@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
 
   audit:
     name: cargo-audit
@@ -119,7 +127,15 @@ jobs:
       - uses: actions/checkout@v7
       # Fails only on real vulnerabilities; unmaintained and yanked
       # advisories are warnings.
-      - uses: kryptic-sh/actions/cargo-audit@v0.6.1
+      - uses: kryptic-sh/actions/cargo-audit@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
+
+  machete:
+    name: cargo-machete (unused deps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: kryptic-sh/actions/machete@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
 
   e2e:
     name: e2e (headless sway)
@@ -130,7 +146,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Empty `build-warnings`: see the lint job.
-      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           build-warnings: ''
 
@@ -159,7 +175,8 @@ jobs:
   # A bad tag must fail before anything is public, and the github-release
   # job makes the release public. On a v* ref this checks the tag against
   # the crate's version and dry-runs github-release (the changelog has the
-  # tag's section); elsewhere it succeeds without doing anything.
+  # tag's section); elsewhere it succeeds without doing anything. Skipped on
+  # a pull request.
   preflight:
     name: Check the tag
     if: github.event_name != 'pull_request'
@@ -184,7 +201,7 @@ jobs:
             exit 1
           fi
       - if: startsWith(github.ref, 'refs/tags/v')
-        uses: kryptic-sh/actions/github-release@v0.6.1
+        uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
 
@@ -194,7 +211,7 @@ jobs:
   # nothing. crates.io comes after it.
   github-release:
     name: GitHub release
-    needs: [preflight, lint, test, deny, audit, e2e]
+    needs: [preflight, lint, test, deny, audit, machete, e2e]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -204,11 +221,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kryptic-sh/actions/github-release@v0.6.1
+      - uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
 
   publish-crates:
     name: Publish to crates.io
-    needs: [preflight, lint, test, deny, audit, e2e, github-release]
+    needs: [preflight, lint, test, deny, audit, machete, e2e, github-release]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -231,14 +248,14 @@ jobs:
             pkg-config
       # crates-publish needs cargo 1.90 or later, which the toolchain that
       # rust-setup installs is. No cache: the verify build is a one-off.
-      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           # Empty, so the toolchain action does not add its own warnings
           # setting; the workflow-level `RUSTFLAGS` still applies, so
           # warnings still fail the publish build, as in the check jobs.
           build-warnings: ''
           cache: 'false'
-      - uses: kryptic-sh/actions/crates-publish@v0.6.1
+      - uses: kryptic-sh/actions/crates-publish@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
       # The action returns once the sparse index lists the version; this
@@ -262,15 +279,16 @@ jobs:
           echo "::error::wayr $version did not appear on crates.io"
           exit 1
 
-  # Runs on every push to main: github-release and crates-publish in dry-run
-  # mode, so a changelog or packaging problem shows before a tag.
-  # crates-publish compares a published version with its upload by content:
-  # a crate changed without a version bump only warns while every crate is
-  # published, and fails once some crate is not (a release candidate). No
-  # token and no `release` environment; a dry run reads no secret.
+  # Runs on every push to `main` or a `v*` tag and on a workflow_dispatch:
+  # github-release and crates-publish in dry-run mode, so a changelog or
+  # packaging problem shows before a tag. crates-publish compares a published
+  # version with its upload by content: a crate changed without a version bump
+  # only warns while every crate is published, and fails once some crate is not
+  # (a release candidate). No token and no `release` environment; a dry run
+  # reads no secret. Skipped on a pull request.
   rehearse-release:
-    name: Rehearse the release
-    if: github.ref == 'refs/heads/main'
+    name: Rehearse the release (dry run; publishes on v* tags)
+    if: github.event_name != 'pull_request'
     needs: [lint, test, deny]
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -289,7 +307,7 @@ jobs:
             pkg-config
       # Same setting as publish-crates, so the rehearsal builds with the same
       # flags.
-      - uses: kryptic-sh/actions/rust-setup@v0.6.1
+      - uses: kryptic-sh/actions/rust-setup@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           build-warnings: ''
           cache: 'false'
@@ -298,37 +316,49 @@ jobs:
         run: |
           crate=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="wayr") | .version')
           echo "tag=v$crate" >> "$GITHUB_OUTPUT"
-      - uses: kryptic-sh/actions/github-release@v0.6.1
+      - uses: kryptic-sh/actions/github-release@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           tag: ${{ steps.version.outputs.tag }}
           dry-run: 'true'
-      - uses: kryptic-sh/actions/crates-publish@v0.6.1
+      - uses: kryptic-sh/actions/crates-publish@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           dry-run: 'true'
 
   # The workflow's verdict, the one check to require on a pull request:
-  # every check job must succeed.
+  # every check job must succeed. preflight and the release rehearsal are
+  # skipped on a pull request by design.
   ci-result:
     name: CI result
-    needs: [lint, test, deny, audit, e2e]
+    needs: [lint, test, deny, audit, machete, e2e, preflight, rehearse-release]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@v0.6.1
+      - uses: kryptic-sh/actions/ci-verdict@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           needs: ${{ toJSON(needs) }}
+          allow-skipped: preflight rehearse-release
 
   # The release's own verdict: every check and release job must succeed on a
   # tag.
   tag-release-status:
     name: tag-release status
     needs:
-      [preflight, lint, test, deny, audit, e2e, github-release, publish-crates]
+      [
+        preflight,
+        lint,
+        test,
+        deny,
+        audit,
+        machete,
+        e2e,
+        github-release,
+        publish-crates,
+      ]
     if: always() && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: kryptic-sh/actions/ci-verdict@v0.6.1
+      - uses: kryptic-sh/actions/ci-verdict@70a74f0c11e1d292a9f60511fd4e47a1ee1da217 # v0.6.4
         with:
           needs: ${{ toJSON(needs) }}

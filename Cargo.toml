@@ -67,10 +67,6 @@ wayland-protocols-wlr = { version = "0.3", features = ["client"], optional = tru
 # protocol errors). Consumer apps set their own subscriber.
 tracing = "0.1"
 
-# Event-loop driver. calloop sits over poll(); wayland-client provides
-# a calloop adapter that registers the wl_display fd as a source.
-calloop = "0.14"
-calloop-wayland-source = "0.4"
 libc = "0.2"
 
 # Keymap + state translation. Wayland sends raw evdev scancodes +

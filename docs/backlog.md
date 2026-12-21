@@ -24,7 +24,7 @@ whose inputs changed, judged from the PR's changed files. Not started.
 
 - **The release through the shared actions has not run yet.** (2026-12-14.)
   `.github/workflows/ci.yml` now releases through `github-release` and
-  `crates-publish` (pinned `v0.6.1`), with `preflight`, `rehearse-release`,
+  `crates-publish` (pinned by commit), with `preflight`, `rehearse-release`,
   `ci-result` and `tag-release-status`. Only the next `v*` tag proves it: check
   every job of that run and that the GitHub Release has the changelog's notes
   and the version is on crates.io. Not exercised before then: the
@@ -36,11 +36,8 @@ whose inputs changed, judged from the PR's changed files. Not started.
   (`gh secret set CARGO_REGISTRY_TOKEN --env release -R kryptic-sh/wayr`) and
   then removes the org secret's access for this repo. `publish-crates` is the
   only job in `environment: release`.
-- **No `cargo-machete` job.** Not added with the migration, because it would go
-  red today: `calloop-wayland-source` is in `[dependencies]` but nothing in
-  `src/` uses it (no `calloop_wayland_source` or `WaylandSource`). Cargo itself
-  warns about it too ("unused dependency"), which is why `lint`, `test` and
-  `e2e` pass `build-warnings: ''` to `rust-setup`. Remove the dependency: then
-  those jobs can go back to the default `deny` and the machete job can be added.
-  If it is kept on purpose, ignore it in machete's config instead; the opt-out
-  stays.
+- **Drop `build-warnings: ''` from the `rust-setup` steps.** It was set because
+  the unused `calloop-wayland-source` dependency made cargo warn; that
+  dependency and `calloop` are removed and the `machete` job guards against a
+  new one, so the steps can take the default (`deny`). Not done with the
+  removal: it needs a CI run to show no other warning is hidden by it.
