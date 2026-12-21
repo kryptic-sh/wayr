@@ -5,8 +5,7 @@ name: CI
 # and on every manual run a rehearsal of it (dry run), and on a `v*` tag the
 # GitHub Release with the changelog's section as its notes, then crates.io. The
 # release steps are the shared actions of kryptic-sh/actions, pinned by commit
-# with a version comment that Dependabot bumps, as in lyr's pipeline; see
-# docs/plan/01-shared-actions-ci.md.
+# with a version comment that Dependabot bumps, as in lyr's pipeline.
 #
 # Release jobs live in this file (not an `on: release` workflow) because
 # releases created with GITHUB_TOKEN do not fire downstream triggers.
