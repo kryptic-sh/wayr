@@ -1,6 +1,7 @@
 //! Sub-surface (`wl_subsurface`) child surface.
 //!
-//! Primary consumer: buffr (WPE WebKit native Wayland embedding).
+//! Written for buffr (WPE WebKit native Wayland embedding), which has
+//! since moved back to winit.
 //! Gated behind the `subsurface` feature.
 //!
 //! ## Lifetime semantics

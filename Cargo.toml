@@ -7,15 +7,14 @@ license = "MIT"
 repository = "https://github.com/kryptic-sh/wayr"
 homepage = "https://kryptic.sh"
 authors = ["mxaddict <mxaddict@kryptic.sh>"]
-description = "Wayland-first windowing toolkit for Rust. Used by buffr, pikr, and future kryptic-sh GUI apps."
+description = "Retired Wayland-first windowing toolkit for Rust. Unmaintained; use kryptic-sh/crcbl instead."
 keywords = ["wayland", "windowing", "gui"]
 categories = ["gui", "os::linux-apis"]
 
 [features]
 # Default keeps the toplevel + pointer + keyboard happy path. Every
 # protocol module beyond the core is opt-in so consumers compile only
-# what they need — pikr enables `layer-shell`, buffr enables
-# `subsurface + text-input + clipboard + cursor-shape + fractional-scale`.
+# what they need.
 default = []
 layer-shell = ["dep:wayland-protocols-wlr"]
 subsurface = []
@@ -79,8 +78,7 @@ xkbcommon = "0.8"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # `examples/toplevel.rs` paints a wgpu clear-to-colour to prove the
-# raw-window-handle integration works end-to-end. wgpu 29 is what
-# buffr-poc + buffr-app pin to; keep in lockstep.
+# raw-window-handle integration works end-to-end.
 wgpu = "29"
 pollster = "0.4"
 anyhow = "1"

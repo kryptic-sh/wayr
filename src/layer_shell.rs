@@ -1,6 +1,5 @@
 //! Layer-shell (`zwlr_layer_shell_v1`) anchored surfaces.
 //!
-//! Primary consumer: pikr (anchored picker / dmenu replacement).
 //! Gated behind the `layer-shell` feature.
 
 use std::sync::{Arc, Mutex};

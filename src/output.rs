@@ -4,7 +4,7 @@
 //! all of them at startup, tracks their `geometry` / `mode` / `scale`
 //! / `name` / `description` events, and exposes them via
 //! [`crate::EventLoop::outputs`] for consumers that want to render
-//! into a specific monitor (e.g. pikr's monitor-locked layer-shell).
+//! into a specific monitor (e.g. a monitor-locked layer-shell surface).
 
 use crate::geometry::Size;
 

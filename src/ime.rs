@@ -1,6 +1,7 @@
 //! IME (text-input-v3) state + events.
 //!
-//! Primary consumer: buffr (CJK / dead-key composition in web forms).
+//! Written for buffr (CJK / dead-key composition in web forms), which
+//! has since moved back to winit.
 //! Gated behind the `text-input` feature.
 
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{

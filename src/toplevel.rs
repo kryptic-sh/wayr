@@ -291,10 +291,10 @@ impl Surface for Toplevel {
         // `WindowEvent::RedrawRequested` per surface per iteration even
         // if `request_redraw` was called multiple times — matching
         // winit's coalescing semantics. wl_surface.frame() compositor-
-        // paced redraws are queued for a future release; this immediate
-        // path is sufficient for consumers that want a
-        // synchronously-driven repaint (e.g. buffr's
-        // input → request_redraw → paint flow).
+        // paced redraws are not implemented; this immediate path is
+        // sufficient for consumers that want a synchronously-driven
+        // repaint (e.g. buffr's input → request_redraw → paint flow,
+        // when buffr used wayr).
         self.state.lock().unwrap().needs_redraw = true;
     }
 

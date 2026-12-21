@@ -1,22 +1,24 @@
 //! Wayland-first windowing toolkit for Rust.
 //!
-//! `wayr` is a minimal, opinionated alternative to winit aimed at
-//! [kryptic-sh](https://github.com/kryptic-sh) apps —
-//! [buffr](https://github.com/kryptic-sh/buffr),
-//! [pikr](https://github.com/kryptic-sh/pikr), and future GUI work.
-//! It supports only Wayland on Linux — no X11, macOS, Windows, mobile,
-//! or web — and exposes the protocol surfaces those apps actually need
-//! (layer-shell, `wl_subsurface` embedding, fractional scaling,
-//! text-input-v3, etc.) as first-class API rather than hidden behind
-//! raw FFI.
+//! **Retired and unmaintained.** wayr 0.2.2 is the last release, after
+//! which the repository is archived and there will be no further
+//! releases. For new work, use
+//! [kryptic-sh/crcbl](https://github.com/kryptic-sh/crcbl). These docs
+//! are kept for reference.
+//!
+//! `wayr` is a minimal, opinionated alternative to winit, written for
+//! [kryptic-sh](https://github.com/kryptic-sh) apps. Its only user,
+//! [buffr](https://github.com/kryptic-sh/buffr), has moved back to
+//! winit. It supports only Wayland on Linux — no X11, macOS, Windows,
+//! mobile, or web — and exposes the protocol surfaces those apps
+//! actually need (layer-shell, `wl_subsurface` embedding, fractional
+//! scaling, text-input-v3, etc.) as first-class API rather than hidden
+//! behind raw FFI.
 //!
 //! # Status
 //!
-//! Pre-alpha. The public API surface below is locked in shape; the
-//! `unimplemented!()` bodies are replaced phase by phase under
-//! [umbrella issue #1].
-//!
-//! [umbrella issue #1]: https://github.com/kryptic-sh/wayr/issues/1
+//! Retired. The protocol surface was complete, but the crate stayed
+//! pre-alpha.
 //!
 //! # Quick start
 //!

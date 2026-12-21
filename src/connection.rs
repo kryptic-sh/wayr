@@ -1747,8 +1747,8 @@ impl Dispatch<XdgToplevel, SurfaceId> for State {
             }
             XdgToplevelEvent::ConfigureBounds { .. } => {
                 // Hint from the compositor about the max display
-                // bounds. v0.1 ignores; consumers that care about
-                // max-size adaptation can read it from a future API.
+                // bounds. Ignored: no API exposes it, so max-size
+                // adaptation is not implemented.
             }
             XdgToplevelEvent::WmCapabilities { .. } => {
                 // Compositor advertising which titlebar buttons

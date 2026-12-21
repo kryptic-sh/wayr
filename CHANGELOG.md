@@ -23,6 +23,13 @@ and this project adheres to
   `cargo-audit` job next to `cargo-deny`.
 - CI gains a `cargo-machete` job that fails on an unused dependency.
 
+### Deprecated
+
+- wayr is retired and unmaintained: this is its last release, and there will be
+  no further releases. Every published version will be yanked from crates.io
+  later. Use [kryptic-sh/crcbl](https://github.com/kryptic-sh/crcbl) for new
+  work.
+
 ### Removed
 
 - Unused `calloop` and `calloop-wayland-source` dependencies.

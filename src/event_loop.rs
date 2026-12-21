@@ -450,7 +450,7 @@ impl<T> EventLoop<T> {
     /// Raw `wl_subcompositor*` pointer (FFI). Embedders use this to
     /// create their own `wl_subsurface`s when they own the
     /// embedding decision (vs wayr-managed subsurfaces via
-    /// `Subsurface::builder`). buffr's WPE WebKit backend uses
+    /// `Subsurface::builder`). buffr's WPE WebKit backend used
     /// this path because WPE's `BuffrDisplayWayland` subclass
     /// constructs its own subsurface internally.
     pub fn wl_subcompositor_ptr(&self) -> Option<std::ptr::NonNull<std::ffi::c_void>> {

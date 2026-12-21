@@ -1,10 +1,15 @@
 # wayr
 
+> **Retired and unmaintained.** wayr 0.2.2 is the last release, after which the
+> repository is archived and there will be no further releases. For new work,
+> use [kryptic-sh/crcbl](https://github.com/kryptic-sh/crcbl). The rest of this
+> README is kept for reference.
+
 Wayland-first windowing toolkit for Rust.
 
-`wayr` is a minimal, opinionated alternative to winit aimed at
-[kryptic-sh](https://github.com/kryptic-sh) apps —
-[buffr](https://github.com/kryptic-sh/buffr) and future GUI work.
+`wayr` is a minimal, opinionated alternative to winit, written for
+[kryptic-sh](https://github.com/kryptic-sh) apps. Its only user,
+[buffr](https://github.com/kryptic-sh/buffr), has moved back to winit.
 
 ## What it is
 
@@ -32,9 +37,7 @@ Wayland-first windowing toolkit for Rust.
   `wl_data_device` over a raw Wayland socket (orthogonal to wayr's own
   connection) and supports text + HTML + RTF + `image/png` MIME types, plus X11
   / macOS / Windows / OSC52 fallback for free.
-- Production-ready. Pre-alpha. Track [umbrella issue #1] for the v0.1 MVP plan.
-
-[umbrella issue #1]: https://github.com/kryptic-sh/wayr/issues/1
+- Production-ready. It never left pre-alpha.
 
 ## Not to be confused with
 
@@ -47,12 +50,9 @@ is **not** part of that family. The name similarity is coincidence; pin `wayr`
 
 ## Status
 
-v0.1 — Wayland-first protocol surface complete (toplevel, layer-shell,
-subsurface, fractional-scale + multi-output, text-input-v3 IME, cursor-shape,
-high-res scroll, touch). Pre-alpha; API is locked in shape but its consumer
-(buffr) is still validating in tree. See [umbrella issue #1] for the long-term
-plan and [issues](https://github.com/kryptic-sh/wayr/issues) for the live punch
-list.
+Retired. The protocol surface was complete (toplevel, layer-shell, subsurface,
+fractional-scale + multi-output, text-input-v3 IME, cursor-shape, high-res
+scroll, touch), but the crate stayed pre-alpha. See the notice at the top.
 
 ## Why not fork winit?
 

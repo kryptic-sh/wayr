@@ -1,5 +1,9 @@
 # Contributing to wayr
 
+> **wayr is retired and not accepting contributions**; the repository will be
+> archived. For new work, use
+> [kryptic-sh/crcbl](https://github.com/kryptic-sh/crcbl).
+
 `wayr` is a Wayland-first windowing toolkit for Rust. This file overrides the
 [org-wide CONTRIBUTING.md](https://github.com/kryptic-sh/.github/blob/main/.github/CONTRIBUTING.md)
 with wayr-specific dev setup, scope, and release flow. For everything not
@@ -11,9 +15,9 @@ PR checklist), defer to the org-wide guide.
 - **Linux + Wayland only.** No X11, macOS, Windows, mobile, web. Ever.
 - **Library, not application.** The crate ships protocol primitives + an event
   loop; rendering is the consumer's job via `raw-window-handle` 0.6.
-- **Minimal opinion.** Only the surface area buffr / pikr / future kryptic-sh
-  apps actually need. If a feature would benefit a third party but no kryptic-sh
-  app needs it, file an issue first.
+- **Minimal opinion.** Only the surface area kryptic-sh apps needed. If a
+  feature would benefit a third party but no kryptic-sh app needs it, file an
+  issue first.
 - **No upstream feature parity.** This is not a winit replacement for the
   general ecosystem — it's the Wayland-only slice we ship.
 
@@ -50,13 +54,13 @@ Every protocol module beyond the core gets a Cargo feature flag. The minimum
 core (default) is `wl_compositor` + `xdg_shell` + `wl_seat` (pointer +
 keyboard). Opt-in:
 
-| Feature            | Brings in                                            |
-| ------------------ | ---------------------------------------------------- |
-| `layer-shell`      | `zwlr_layer_shell_v1` (pikr-style anchored surfaces) |
-| `subsurface`       | `wl_subsurface` (buffr-style WPE WebKit embedding)   |
-| `text-input`       | `zwp_text_input_v3` (IME composition)                |
-| `cursor-shape`     | `wp_cursor_shape_manager_v1`                         |
-| `fractional-scale` | `wp_fractional_scale_manager_v1` + `wp_viewporter`   |
+| Feature            | Brings in                                          |
+| ------------------ | -------------------------------------------------- |
+| `layer-shell`      | `zwlr_layer_shell_v1` (anchored surfaces)          |
+| `subsurface`       | `wl_subsurface` (buffr-style WPE WebKit embedding) |
+| `text-input`       | `zwp_text_input_v3` (IME composition)              |
+| `cursor-shape`     | `wp_cursor_shape_manager_v1`                       |
+| `fractional-scale` | `wp_fractional_scale_manager_v1` + `wp_viewporter` |
 
 Avoid defaulting protocols on. If you add a new feature, document its globals
 and event-loop side effects in the relevant `src/<feature>.rs` module-level doc.
